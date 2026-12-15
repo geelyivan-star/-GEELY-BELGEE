@@ -237,6 +237,7 @@
     <button class="tab-btn active" data-tab="daily">Контрольные точки (День)</button>
     <button class="tab-btn" data-tab="annual">Годовая сводка СТО (2026)</button>
     <button class="tab-btn" data-tab="import">Загрузка CSV (Подготовка к 1С)</button>
+    <button class="tab-btn" data-tab="tab-economy">Экономика</button>
   </nav>
 </header>
 
@@ -348,6 +349,97 @@
       </div>
       <div class="table-wrap">
         <table id="annualTable"></table>
+      </div>
+    </div>
+  </section>
+  <!-- ВКЛАДКА 4: ЭКОНОМИКА (СИМУЛЯТОР ПОСТОВ 17+9 И ВОЗВРАТОВ) -->
+  <section id="tab-economy" class="section">
+    <div class="toolbar">
+      <div class="section-heading">Экономика цехов: симулятор постов (17 слесарных + 9 кузовных)</div>
+      <div style="display: flex; gap: 12px; align-items: center; background: #0f172a; padding: 6px 12px; border-radius: 8px; border: 1px solid #334155; font-size: 13px;">
+        <label style="color: #94a3b8;">Смена (ч): 
+          <input type="number" id="ecoShift" value="8" min="6" max="14" step="0.5" oninput="calcEconomy()" style="width: 52px; background: #1e293b; border: 1px solid #475569; color: #fff; border-radius: 4px; padding: 2px 5px; font-weight: bold;">
+        </label>
+        <label style="color: #94a3b8;">Дней: 
+          <input type="number" id="ecoDays" value="22" min="1" max="31" oninput="calcEconomy()" style="width: 48px; background: #1e293b; border: 1px solid #475569; color: #fff; border-radius: 4px; padding: 2px 5px; font-weight: bold;">
+        </label>
+      </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px;">
+      <!-- Слесарный цех (17 постов) -->
+      <div class="card" style="padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <span style="color: #38bdf8; font-weight: bold; font-size: 15px;">Слесарный цех (17 постов)</span>
+          <span style="font-size: 12px; color: #94a3b8;">Тариф: 
+            <input type="number" id="ecoSlesRate" value="95" oninput="calcEconomy()" style="width: 58px; background: #0f172a; border: 1px solid #475569; color: #fff; border-radius: 4px; padding: 2px 5px;"> BYN
+          </span>
+        </div>
+
+        <label style="display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1;">
+          <span>Физическая загрузка постов:</span>
+          <b id="lblSlesLoad" style="color: #38bdf8;">85%</b>
+        </label>
+        <input type="range" id="ecoSlesLoad" min="20" max="115" value="85" oninput="calcEconomy()" style="width: 100%; margin: 6px 0 14px 0;">
+
+        <label style="display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1;">
+          <span>Процент возвратов (повторные ремонты):</span>
+          <b id="lblSlesRet" style="color: #f87171;">3.0%</b>
+        </label>
+        <input type="range" id="ecoSlesRet" min="0" max="20" step="0.5" value="3" oninput="calcEconomy()" style="width: 100%; margin: 6px 0 12px 0;">
+
+        <div style="border-top: 1px solid #334155; padding-top: 10px; font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between;">
+          <span>Полезная загрузка: <b id="resSlesEff" style="color: #fff;">82.5%</b></span>
+          <span>Выработка: <b id="resSlesNh" style="color: #38bdf8;">2 468 н/ч</b></span>
+        </div>
+      </div>
+
+      <!-- Кузовной цех (9 постов) -->
+      <div class="card" style="padding: 18px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
+          <span style="color: #f59e0b; font-weight: bold; font-size: 15px;">Кузовной цех (9 постов)</span>
+          <span style="font-size: 12px; color: #94a3b8;">Тариф: 
+            <input type="number" id="ecoKuzRate" value="110" oninput="calcEconomy()" style="width: 58px; background: #0f172a; border: 1px solid #475569; color: #fff; border-radius: 4px; padding: 2px 5px;"> BYN
+          </span>
+        </div>
+
+        <label style="display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1;">
+          <span>Физическая загрузка постов:</span>
+          <b id="lblKuzLoad" style="color: #f59e0b;">80%</b>
+        </label>
+        <input type="range" id="ecoKuzLoad" min="20" max="115" value="80" oninput="calcEconomy()" style="width: 100%; margin: 6px 0 14px 0;">
+
+        <label style="display: flex; justify-content: space-between; font-size: 13px; color: #cbd5e1;">
+          <span>Процент возвратов (повторные ремонты):</span>
+          <b id="lblKuzRet" style="color: #f87171;">4.0%</b>
+        </label>
+        <input type="range" id="ecoKuzRet" min="0" max="20" step="0.5" value="4" oninput="calcEconomy()" style="width: 100%; margin: 6px 0 12px 0;">
+
+        <div style="border-top: 1px solid #334155; padding-top: 10px; font-size: 12px; color: #94a3b8; display: flex; justify-content: space-between;">
+          <span>Полезная загрузка: <b id="resKuzEff" style="color: #fff;">76.8%</b></span>
+          <span>Выработка: <b id="resKuzNh" style="color: #f59e0b;">1 217 н/ч</b></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Итоговые карточки -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px;">
+      <div class="card" style="padding: 16px; border-left: 4px solid #38bdf8;">
+        <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase;">Полезная выработка (План)</div>
+        <div id="ecoTotalNh" style="font-size: 24px; font-weight: bold; margin-top: 6px;">3 685,0 н/ч</div>
+        <div id="ecoTotalNhDay" style="font-size: 12px; color: #94a3b8; margin-top: 4px;">167,5 н/ч в день (из 4 576 макс.)</div>
+      </div>
+
+      <div class="card" style="padding: 16px; border-left: 4px solid #10b981;">
+        <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase;">Чистая выручка по работам</div>
+        <div id="ecoTotalByn" style="font-size: 24px; font-weight: bold; color: #10b981; margin-top: 6px;">368 330 BYN</div>
+        <div id="ecoEffLoad" style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Полезная загрузка СТО: 80,5%</div>
+      </div>
+
+      <div class="card" style="padding: 16px; border-left: 4px solid #ef4444;">
+        <div style="font-size: 11px; color: #94a3b8; text-transform: uppercase;">Потери на возвратах</div>
+        <div id="ecoLossByn" style="font-size: 24px; font-weight: bold; color: #ef4444; margin-top: 6px;">-12 710 BYN</div>
+        <div id="ecoLossNh" style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Потеряно 127,0 н/ч мощности</div>
       </div>
     </div>
   </section>
@@ -895,24 +987,64 @@ async function loadGoogleSheet() {
 
 loadGoogleSheet();
 
-async function initDashboard() {
-  try {
-    const response = await fetch(GOOGLE_SHEET_CSV_URL + "&t=" + Date.now());
-    const csvText = await response.text();
-    
-    // ЗДЕСЬ мы должны обновить ваши переменные с данными из csvText
-    // Например: dailyData = parseCSV(csvText);
-    
-  } catch (e) {
-    console.error("Ошибка загрузки таблицы:", e);
-  }
-  
-  // Отрисовываем дашборд уже ПОСЛЕ загрузки данных
-  renderDaily();
-  renderAnnual('all');
+function calcEconomy() {
+  const slesPosts = 17;
+  const kuzPosts = 9;
+
+  const shift = parseFloat(document.getElementById('ecoShift').value) || 8;
+  const days = parseInt(document.getElementById('ecoDays').value) || 22;
+
+  const slesLoad = (parseFloat(document.getElementById('ecoSlesLoad').value) || 0) / 100;
+  const slesRet = (parseFloat(document.getElementById('ecoSlesRet').value) || 0) / 100;
+  const slesRate = parseFloat(document.getElementById('ecoSlesRate').value) || 0;
+
+  const kuzLoad = (parseFloat(document.getElementById('ecoKuzLoad').value) || 0) / 100;
+  const kuzRet = (parseFloat(document.getElementById('ecoKuzRet').value) || 0) / 100;
+  const kuzRate = parseFloat(document.getElementById('ecoKuzRate').value) || 0;
+
+  document.getElementById('lblSlesLoad').textContent = Math.round(slesLoad * 100) + '%';
+  document.getElementById('lblSlesRet').textContent = (slesRet * 100).toFixed(1) + '%';
+  document.getElementById('lblKuzLoad').textContent = Math.round(kuzLoad * 100) + '%';
+  document.getElementById('lblKuzRet').textContent = (kuzRet * 100).toFixed(1) + '%';
+
+  const slesMax = slesPosts * shift * days;
+  const slesGross = slesMax * slesLoad;
+  const slesLossNh = slesGross * slesRet;
+  const slesNetNh = slesGross - slesLossNh;
+  const slesEff = (slesNetNh / slesMax) * 100;
+
+  const kuzMax = kuzPosts * shift * days;
+  const kuzGross = kuzMax * kuzLoad;
+  const kuzLossNh = kuzGross * kuzRet;
+  const kuzNetNh = kuzGross - kuzLossNh;
+  const kuzEff = (kuzNetNh / kuzMax) * 100;
+
+  const totalMax = slesMax + kuzMax;
+  const totalNetNh = slesNetNh + kuzNetNh;
+  const totalLossNh = slesLossNh + kuzLossNh;
+  const totalEff = (totalNetNh / totalMax) * 100;
+
+  const totalByn = (slesNetNh * slesRate) + (kuzNetNh * kuzRate);
+  const lossByn = (slesLossNh * slesRate) + (kuzLossNh * kuzRate);
+
+  document.getElementById('resSlesEff').textContent = slesEff.toFixed(1) + '%';
+  document.getElementById('resSlesNh').textContent = Math.round(slesNetNh).toLocaleString('ru-RU') + ' н/ч';
+
+  document.getElementById('resKuzEff').textContent = kuzEff.toFixed(1) + '%';
+  document.getElementById('resKuzNh').textContent = Math.round(kuzNetNh).toLocaleString('ru-RU') + ' н/ч';
+
+  document.getElementById('ecoTotalNh').textContent = totalNetNh.toFixed(1).replace('.', ',') + ' н/ч';
+  document.getElementById('ecoTotalNhDay').textContent = `${(totalNetNh / days).toFixed(1).replace('.', ',')} н/ч в день (из ${Math.round(totalMax).toLocaleString('ru-RU')} макс.)`;
+
+  document.getElementById('ecoTotalByn').textContent = Math.round(totalByn).toLocaleString('ru-RU') + ' BYN';
+  document.getElementById('ecoEffLoad').textContent = `Полезная загрузка СТО: ${totalEff.toFixed(1).replace('.', ',')}%`;
+
+  document.getElementById('ecoLossByn').textContent = '-' + Math.round(lossByn).toLocaleString('ru-RU') + ' BYN';
+  document.getElementById('ecoLossNh').textContent = `Потеряно ${totalLossNh.toFixed(1).replace('.', ',')} н/ч мощности`;
 }
 
-initDashboard();
+calcEconomy();
+
 </script>
 </body>
 </html>
