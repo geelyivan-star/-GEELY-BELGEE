@@ -1078,27 +1078,7 @@ function toggleAlertSound() {
   if (alertSoundEnabled) playAlertBeep(true);
 }
 
-function playAlertBeep(isTest = false) {
-  if (!alertSoundEnabled) return;
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = isTest ? 'sine' : 'triangle';
-    osc.frequency.setValueAtTime(isTest ? 520 : 440, ctx.currentTime);
-    if (!isTest) {
-      osc.frequency.setValueAtTime(340, ctx.currentTime + 0.18);
-    }
-    gain.gain.setValueAtTime(0.15, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.45);
-  } catch (e) {
-    console.log('Аудио заблокировано браузером до первого клика:', e);
-  }
-}
+
 
 function checkAlertsAndForecast() {
   if (!dailyData || dailyData.length === 0) return;
