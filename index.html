@@ -857,8 +857,52 @@ document.getElementById('annualDeptFilter').addEventListener('click', e => {
   renderAnnual(e.target.dataset.dept);
 });
 
-renderDaily();
-renderAnnual('all');
+// https://docs.google.com/spreadsheets/d/e/2PACX-1vSbwdkJwH-GJOHl88gRFlEZNJBEBl86G19EYZVemERWC3lcrztZwNl4DP35kJHtuF5m4MdnZjhY9ZHl/pub?gid=0&single=true&output=csv:
+const GOOGLE_SHEET_URL = "ВАША_ССЫЛКА_НА_CSV";
+
+async function loadGoogleSheet() {
+  const log = document.getElementById('syncLog');
+  try {
+    const res = await fetch(GOOGLE_SHEET_URL + "&t=" + Date.now());
+    if (!res.ok) throw new Error("Ошибка сети при загрузке таблицы");
+    
+    const text = await res.text();
+    const newData = parseCSV(text); // Используем вашу встроенную функцию!
+    
+    if (newData && newData.length > 0) {
+      dailyData = newData;
+      if (log) log.textContent = `[Система] Данные из Google Таблиц загружены (${newData.length} строк).`;
+    }
+  } catch (err) {
+    console.error(err);
+    if (log) log.textContent = `[Ошибка] Не удалось загрузить Google Таблицу. Показаны демо-данные.`;
+  }
+  
+  // Отрисовываем дашборд
+  renderDaily();
+  renderAnnual('all');
+}
+
+loadGoogleSheet();
+
+async function initDashboard() {
+  try {
+    const response = await fetch(GOOGLE_SHEET_CSV_URL + "&t=" + Date.now());
+    const csvText = await response.text();
+    
+    // ЗДЕСЬ мы должны обновить ваши переменные с данными из csvText
+    // Например: dailyData = parseCSV(csvText);
+    
+  } catch (e) {
+    console.error("Ошибка загрузки таблицы:", e);
+  }
+  
+  // Отрисовываем дашборд уже ПОСЛЕ загрузки данных
+  renderDaily();
+  renderAnnual('all');
+}
+
+initDashboard();
 </script>
 </body>
 </html>
