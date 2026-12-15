@@ -245,6 +245,26 @@
 
   <!-- ВКЛАДКА 1: ЕЖЕДНЕВНЫЙ МОНИТОРИНГ КОНТРОЛЬНЫХ ТОЧЕК -->
   <section id="tab-daily" class="section active">
+  <!-- ПАНЕЛЬ КОНТРОЛЯ ОТКЛОНЕНИЙ, ПРОГНОЗА И ЗВУКА -->
+  <div id="alertMonitorBar" style="background: #0f172a; border: 1px solid #334155; border-left: 5px solid #10b981; border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+    <div style="flex: 1; min-width: 260px;">
+      <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+        <span id="alertStatusBadge" style="background: #064e3b; color: #34d399; font-size: 11px; font-weight: bold; padding: 2px 8px; border-radius: 4px; text-transform: uppercase;">В пределах нормы</span>
+        <span style="font-size: 12px; color: #94a3b8;">Контроль показателей за последний день</span>
+      </div>
+      <div id="alertDirectionText" style="font-size: 14px; font-weight: 600; color: #f8fafc;">Все ключевые направления (CSI, Н/Ч, Запчасти) выполняют план.</div>
+    </div>
+
+    <!-- Прогноз закрытия текущего месяца (без выходных) -->
+    <div style="background: #1e293b; padding: 8px 14px; border-radius: 8px; border: 1px solid #334155; font-size: 12px;">
+      <div id="forecastSummaryText" style="color: #38bdf8; font-weight: bold; font-size: 13px;">Расчёт прогноза...</div>
+    </div>
+
+    <!-- Кнопка звука -->
+    <button id="toggleSoundBtn" onclick="toggleAlertSound()" style="background: #1e293b; border: 1px solid #38bdf8; color: #f8fafc; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 6px;">
+      🔔 Звук: ВКЛ
+    </button>
+  </div>
     <div class="toolbar">
       <div class="section-heading">
         <span>Мониторинг контрольных точек</span>
@@ -981,8 +1001,9 @@ async function loadGoogleSheet() {
   }
   
   // Отрисовываем дашборд
-  renderDaily();
+    renderDaily();
   renderAnnual('all');
+  checkAlertsAndForecast();
 }
 
 loadGoogleSheet();
@@ -1044,6 +1065,121 @@ function calcEconomy() {
 }
 
 calcEconomy();
+// === ЗВУКОВОЕ ОПОВЕЩЕНИЕ, КОНТРОЛЬ ОТКЛОНЕНИЙ И ПРОГНОЗ НА МЕСЯЦ БЕЗ ВЫХОДНЫХ ===
+let alertSoundEnabled = true;
+
+function toggleAlertSound() {
+  alertSoundEnabled = !alertSoundEnabled;
+  const btn = document.getElementById('toggleSoundBtn');
+  if (btn) {
+    btn.textContent = alertSoundEnabled ? '🔔 Звук: ВКЛ' : '🔕 Звук: ВЫКЛ';
+    btn.style.borderColor = alertSoundEnabled ? '#38bdf8' : '#475569';
+  }
+  if (alertSoundEnabled) playAlertBeep(true);
+}
+
+function playAlertBeep(isTest = false) {
+  if (!alertSoundEnabled) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isTest ? 'sine' : 'triangle';
+    osc.frequency.setValueAtTime(isTest ? 520 : 440, ctx.currentTime);
+    if (!isTest) {
+      osc.frequency.setValueAtTime(340, ctx.currentTime + 0.18);
+    }
+    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.45);
+  } catch (e) {
+    console.log('Аудио заблокировано браузером до первого клика:', e);
+  }
+}
+
+function checkAlertsAndForecast() {
+  if (!dailyData || dailyData.length === 0) return;
+
+  const last = dailyData[dailyData.length - 1];
+  const issues = [];
+
+  // 1. Проверка норм за последний день
+  if (last.csiSles > 0 && last.csiSles < 9.0) {
+    issues.push(`CSI Слесарный (${last.csiSles.toFixed(2)} < 9.00)`);
+  }
+  if (last.csiKuz > 0 && last.csiKuz < 9.0) {
+    issues.push(`CSI Кузовной (${last.csiKuz.toFixed(2)} < 9.00)`);
+  }
+  if (last.nhPlan > 0 && last.nhFact < last.nhPlan) {
+    const diffNh = (last.nhFact - last.nhPlan).toFixed(1);
+    issues.push(`Нормочасы (${last.nhFact} из ${last.nhPlan}, откл. ${diffNh} н/ч)`);
+  }
+  if (last.partsPlan > 0 && last.partsFact < last.partsPlan) {
+    const diffParts = Math.round(last.partsFact - last.partsPlan).toLocaleString('ru-RU');
+    issues.push(`Запчасти (${Math.round(last.partsFact).toLocaleString('ru-RU')} из ${Math.round(last.partsPlan).toLocaleString('ru-RU')} BYN, откл. ${diffParts})`);
+  }
+
+  // 2. Обновление окна статуса и направления
+  const bar = document.getElementById('alertMonitorBar');
+  const badge = document.getElementById('alertStatusBadge');
+  const dirText = document.getElementById('alertDirectionText');
+
+  if (issues.length > 0) {
+    bar.style.borderLeftColor = '#ef4444';
+    bar.style.background = '#1e1b24';
+    badge.style.background = '#7f1d1d';
+    badge.style.color = '#fca5a5';
+    badge.textContent = `⚠ Выход из нормы (${last.date})`;
+    dirText.style.color = '#fca5a5';
+    dirText.textContent = 'Отставание по направлениям: ' + issues.join('  •  ');
+    playAlertBeep(false);
+  } else {
+    bar.style.borderLeftColor = '#10b981';
+    bar.style.background = '#0f172a';
+    badge.style.background = '#064e3b';
+    badge.style.color = '#34d399';
+    badge.textContent = `✓ Норма выполнена (${last.date})`;
+    dirText.style.color = '#f8fafc';
+    dirText.textContent = 'Все направления (CSI, Нормочасы, Запчасти) в плановой зоне.';
+  }
+
+  // 3. Прогноз закрытия текущего месяца (все календарные дни без выходных)
+  const now = new Date();
+  const totalCalendarDays = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const monthNames = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];
+  const currentMonthName = monthNames[now.getMonth()];
+
+  const count = dailyData.length;
+  const sumNhFact = dailyData.reduce((acc, r) => acc + r.nhFact, 0);
+  const sumNhPlan = dailyData.reduce((acc, r) => acc + r.nhPlan, 0);
+  const sumPartsFact = dailyData.reduce((acc, r) => acc + r.partsFact, 0);
+  const sumPartsPlan = dailyData.reduce((acc, r) => acc + r.partsPlan, 0);
+
+  const progNhFact = (sumNhFact / count) * totalCalendarDays;
+  const progNhPlan = (sumNhPlan / count) * totalCalendarDays;
+  const progNhPct = progNhPlan > 0 ? ((progNhFact / progNhPlan) * 100).toFixed(1) : 0;
+
+  const progPartsFact = (sumPartsFact / count) * totalCalendarDays;
+  const progPartsPlan = (sumPartsPlan / count) * totalCalendarDays;
+  const progPartsPct = progPartsPlan > 0 ? ((progPartsFact / progPartsPlan) * 100).toFixed(1) : 0;
+
+  const forecastEl = document.getElementById('forecastSummaryText');
+  if (forecastEl) {
+    forecastEl.innerHTML = `
+      <div style="font-size: 11px; color: #94a3b8; font-weight: normal; margin-bottom: 2px;">
+        Ожидаемое закрытие за ${currentMonthName} (${totalCalendarDays} кал. дн., без выходных):
+      </div>
+      <div>
+        Н/Ч: <span style="color:${progNhFact >= progNhPlan ? '#34d399' : '#f87171'}">${Math.round(progNhFact).toLocaleString('ru-RU')} н/ч (${progNhPct}%)</span> 
+        &nbsp;|&nbsp; 
+        ЗЧ: <span style="color:${progPartsFact >= progPartsPlan ? '#38bdf8' : '#f87171'}">${Math.round(progPartsFact).toLocaleString('ru-RU')} BYN (${progPartsPct}%)</span>
+      </div>
+    `;
+  }
+}
 
 </script>
 </body>
