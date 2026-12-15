@@ -764,7 +764,16 @@ function parseCSV(text) {
   const parsed = [];
 
   for (let i = 1; i < lines.length; i++) {
-    const cols = lines[i].split(sep).map(c => c.trim().replace(/^"|"$/g, '').replace(/\s+/g, '').replace(',', '.'));
+    // Правильно делим строку по разделителю, не разрезая числа в кавычках ("9,20")
+    const regex = new RegExp(`(?:^|${sep})(?:"([^"]*)"|([^${sep}]*))`, 'g');
+    const cols = [];
+    let match;
+    while ((match = regex.exec(lines[i])) !== null) {
+      if (match.index === regex.lastIndex) regex.lastIndex++;
+      let val = match[1] !== undefined ? match[1] : match[2];
+      cols.push(val.trim().replace(/\s+/g, '').replace(',', '.'));
+    }
+
     if (cols.length < 7) continue;
     parsed.push({
       date: cols[0],
@@ -776,8 +785,10 @@ function parseCSV(text) {
       partsFact: parseFloat(cols[6]) || 0
     });
   }
-  if (!parsed.length) throw new Error('Не удалось распознать строки данных. Проверьте формат колонок.');
+  if (!parsed.length) throw new Error('Не удалось распознать строки данных.');
   return parsed;
+}
+
 }
 
 const dropzone = document.getElementById('csvDropzone');
